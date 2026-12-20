@@ -1,0 +1,17 @@
+{
+  "name": "control",
+  "vars": {
+    "--oz-bg": "#1a1709",
+    "--oz-surface": "#221e0f",
+    "--oz-surface-hover": "#2c2715",
+    "--oz-border": "rgba(232,190,90,.20)",
+    "--oz-text": "#f1e8cf",
+    "--oz-dim": "#a49a78",
+    "--oz-success": "#6fbcb8",
+    "--oz-active": "#e8b04a",
+    "--oz-danger": "#e8705a",
+    "--oz-info": "#a0b0c4",
+    "--oz-rule": "solid",
+    "--oz-tick": "1"
+  }
+}

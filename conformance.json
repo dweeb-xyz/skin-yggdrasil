@@ -1,0 +1,89 @@
+{
+  "interface": "1.0",
+  "kit": "1.0.0",
+  "sha256": "69ccb2d65fceadf28e1bb96bc360df249e6e122c6682c74e68e07d278dd44193",
+  "at": "2026-12-20T19:59:13.494Z",
+  "pass": true,
+  "checks": [
+    {
+      "name": "manifest.json",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "manifest.schema",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "manifest.interface",
+      "pass": true,
+      "detail": ">=1.0 <2 vs interface 1.0"
+    },
+    {
+      "name": "manifest.looks",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "files.exist",
+      "pass": true,
+      "detail": "11 pack files"
+    },
+    {
+      "name": "preview.size",
+      "pass": true,
+      "detail": "24872 bytes (max 200000)"
+    },
+    {
+      "name": "preview.format",
+      "pass": true,
+      "detail": "900×600 (3:2 wanted)"
+    },
+    {
+      "name": "themes[aether]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "themes[terminus]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "themes[drift]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "themes[divergence]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "themes[transcendence]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "themes[control]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "themes[utopia]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "themes[stagnation]",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "name": "words",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

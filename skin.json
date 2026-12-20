@@ -1,0 +1,24 @@
+{
+  "id": "yggdrasil",
+  "name": "Yggdrasil",
+  "version": "1.0.0",
+  "interface": ">=1.0 <2",
+  "kind": "drawn",
+  "slots": {},
+  "looks": [],
+  "words": "words.json",
+  "preview": "preview.webp",
+  "channels": [],
+  "poses": [],
+  "themes": {
+    "aether": "themes/aether.json",
+    "terminus": "themes/terminus.json",
+    "drift": "themes/drift.json",
+    "divergence": "themes/divergence.json",
+    "transcendence": "themes/transcendence.json",
+    "control": "themes/control.json",
+    "utopia": "themes/utopia.json",
+    "stagnation": "themes/stagnation.json"
+  },
+  "defaultTheme": "aether"
+}

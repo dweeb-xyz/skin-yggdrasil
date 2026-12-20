@@ -1,0 +1,17 @@
+{
+  "name": "utopia",
+  "vars": {
+    "--oz-bg": "#e9efd8",
+    "--oz-surface": "#f6f8ee",
+    "--oz-surface-hover": "#eef3e0",
+    "--oz-border": "rgba(26,46,28,.18)",
+    "--oz-text": "#1a2e1c",
+    "--oz-dim": "#55664f",
+    "--oz-success": "#2c6a3a",
+    "--oz-active": "#8a5e10",
+    "--oz-danger": "#a63e2c",
+    "--oz-info": "#2c6a86",
+    "--oz-rule": "solid",
+    "--oz-tick": "0"
+  }
+}

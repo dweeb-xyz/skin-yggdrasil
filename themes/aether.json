@@ -1,0 +1,17 @@
+{
+  "name": "aether",
+  "vars": {
+    "--oz-bg": "#07080e",
+    "--oz-surface": "#0d0f18",
+    "--oz-surface-hover": "#161a26",
+    "--oz-border": "rgba(196,204,255,.13)",
+    "--oz-text": "#e9ebf5",
+    "--oz-dim": "#8b90a8",
+    "--oz-success": "#72d19a",
+    "--oz-active": "#e6b35a",
+    "--oz-danger": "#ec7c7c",
+    "--oz-info": "#7ab4e6",
+    "--oz-rule": "solid",
+    "--oz-tick": "0"
+  }
+}
