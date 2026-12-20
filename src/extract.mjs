@@ -1,14 +1,19 @@
 #!/usr/bin/env node
-// extract.mjs <path to an app checkout> [--keys <words-keys.json>] [--check]
+// extract.mjs <path to an app checkout> [--check]
 //
-// Reads today's look out of the app — styles/tokens.css (the eight worlds' palettes), styles/brand.css (the world
-// ornament: --oz-rule, --oz-tick), lib/world-seed.ts (the world ids, in order), app/layout.tsx (the default world) —
-// and writes the pack's generated files:
-//   themes/<world>.json   { "name": "<world>", "vars": { "--oz-*": "<value exactly as the CSS has it>" } }
-//   words.json            every key of the host's kit/words-keys.json, with today's word
-//   skin.json             src/skin.base.json + themes + defaultTheme
-//   src/SOURCE.json       which app commit and which source bytes this came from
+// Imports today's look from the app's own files, as they are, into the pack:
+//   branch/styles/tokens.css   the eight worlds' ten colours             → tokens.bg … tokens.info
+//   styles/brand.css    the world ornament (--oz-rule, --oz-tick) → tokens.rule, tokens.tick
+//   styles/globals.css  which worlds are light                    → scheme
+//   lib/world-seed.ts   the world ids, in order, + one line each  → id, desc
+//   root/src/switch.rs  tone_of(world)                            → tone
+//   app/layout.tsx      the ThemeProvider's list + defaultTheme   → skin.json themes[], default
+// and writes   pack/themes/<id>.json   { id, desc, scheme, tone, tokens: {…} }
+//              pack/skin.json          src/skin.base.json + themes + default
+//              src/SOURCE.json         the app commit and the sha256 of every file read
 // Same input → same bytes. `--check` writes nothing and exits 1 if a file would change.
+// This is the one-way IMPORT from the app's files. Once the app pins this pack (scripts/skin-pin.sh) the pack is the
+// source and the app's tokens.css is generated from it; `--check` then proves the two still agree.
 // No dependencies.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
@@ -20,7 +25,6 @@ const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '..');
 
 // ---------------------------------------------------------------- css
-/** strip /* comments *​/ */
 const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
 /** the top-level rules of a stylesheet (brace depth 0): [{ sel, body }]; at-rule blocks are skipped whole */
@@ -39,10 +43,8 @@ export function topRules(css) {
       else if (src[j] === '}') depth--;
       j++;
     }
-    const body = src.slice(open + 1, j - 1);
-    // a `;`-terminated statement (@import …;) before the head belongs to nobody
     const sel = head.slice(head.lastIndexOf(';') + 1).trim();
-    if (sel && !sel.startsWith('@')) out.push({ sel, body });
+    if (sel && !sel.startsWith('@')) out.push({ sel, body: src.slice(open + 1, j - 1) });
     i = j;
   }
   return out;
@@ -58,7 +60,7 @@ export function ozDecls(body) {
   return out;
 }
 
-/** the world a selector list names: ':root' → null (the base), "[data-theme='x']" → 'x'; any other selector → undefined */
+/** the worlds a selector list names: ':root' → null (the base), "[data-theme='x']" → 'x'; any other selector → undefined */
 function worldsOf(sel) {
   const names = [];
   for (const part of sel.split(',').map((s) => s.trim())) {
@@ -72,20 +74,24 @@ function worldsOf(sel) {
   return names;
 }
 
-// ---------------------------------------------------------------- main
-export function extract(app, keysFile) {
-  const rd = (p) => readFileSync(join(app, p), 'utf8');
-  const sources = ['styles/tokens.css', 'styles/brand.css', 'lib/world-seed.ts', 'app/layout.tsx'];
-  for (const p of sources) if (!existsSync(join(app, p))) throw new Error(`not an app checkout: no ${p} in ${app}`);
+// the ten colours in the order a theme file lists them, then the ornament
+export const COLOURS = ['bg', 'surface', 'surface-hover', 'border', 'text', 'dim', 'success', 'active', 'danger', 'info'];
 
-  // the worlds: ids in the order the app lists them
-  const seed = rd('lib/world-seed.ts');
+// ---------------------------------------------------------------- main
+export function extract(app) {
+  // `app` = the root of an app checkout: branch/ (styles, lib, app), root/src (the brain)
+  const sources = ['branch/styles/tokens.css', 'branch/styles/brand.css', 'branch/styles/globals.css', 'branch/lib/world-seed.ts', 'branch/app/layout.tsx', 'root/src/switch.rs'];
+  const read = (p) => readFileSync(join(app, p.startsWith('root/') ? p : 'branch/' + p), 'utf8');
+  for (const p of sources) if (!existsSync(join(app, p))) throw new Error(`not an app checkout (give its root): no ${p}`);
+
+  // worlds: ids + desc, in the order the app lists them
+  const seed = read('lib/world-seed.ts');
   const wBlock = /export const WORLDS = \[([\s\S]*?)\] as const;/.exec(seed);
   if (!wBlock) throw new Error('lib/world-seed.ts: WORLDS not found');
-  const ids = [...wBlock[1].matchAll(/\{\s*id:\s*'([a-z][a-z0-9-]*)'/g)].map((m) => m[1]);
+  const worlds = [...wBlock[1].matchAll(/\{\s*id:\s*'([a-z][a-z0-9-]*)'\s*,\s*desc:\s*'([^']*)'\s*\}/g)].map((m) => ({ id: m[1], desc: m[2] }));
+  const ids = worlds.map((w) => w.id);
   if (ids.length === 0) throw new Error('lib/world-seed.ts: WORLDS has no ids');
-  // layout.tsx must agree with it: the same list given to ThemeProvider, and the default world
-  const layout = rd('app/layout.tsx');
+  const layout = read('app/layout.tsx');
   const tBlock = /themes=\{\[([\s\S]*?)\]\}/.exec(layout);
   const layoutIds = tBlock ? [...tBlock[1].matchAll(/'([a-z][a-z0-9-]*)'/g)].map((m) => m[1]) : [];
   if (layoutIds.join() !== ids.join()) throw new Error(`app/layout.tsx themes [${layoutIds}] ≠ WORLDS [${ids}]`);
@@ -93,58 +99,69 @@ export function extract(app, keysFile) {
   if (!dm || !ids.includes(dm[1])) throw new Error('app/layout.tsx: defaultTheme is not a world');
   const defaultTheme = dm[1];
 
-  // the cascade: :root first, then each world's own rule, tokens.css then brand.css (the app's import order is
-  // globals.css's; both files only set vars, so a var set in both would be a conflict — refused)
-  const base = new Map(); // var → value, from :root
+  // colours + ornament: :root first, then each world's own rule
+  const rootVars = new Map();
   const perWorld = Object.fromEntries(ids.map((w) => [w, new Map()]));
-  const tokenVars = [];
-  const seen = new Map(); // var → file that set it for a world/base
   for (const file of ['styles/tokens.css', 'styles/brand.css']) {
-    for (const { sel, body } of topRules(rd(file))) {
+    for (const { sel, body } of topRules(read(file))) {
       const names = worldsOf(sel);
-      if (!names) continue; // other selectors (components, .oz-white …) are not a world
-      const decls = ozDecls(body);
+      if (!names) continue;
       for (const n of names) {
         if (n !== null && !ids.includes(n)) throw new Error(`${file}: [data-theme=${n}] is not in WORLDS`);
-        for (const [k, v] of decls) {
-          const target = n === null ? base : perWorld[n];
-          if (target.has(k) && seen.get(`${n}\0${k}`) !== file) throw new Error(`${k} for ${n ?? ':root'} is set in two files`);
+        for (const [k, v] of ozDecls(body)) {
+          const target = n === null ? rootVars : perWorld[n];
           if (target.has(k) && target.get(k) !== v) throw new Error(`${k} for ${n ?? ':root'} is set twice with different values`);
           target.set(k, v);
-          seen.set(`${n}\0${k}`, file);
-          if (file === 'styles/tokens.css' && !tokenVars.includes(k)) tokenVars.push(k);
         }
       }
     }
   }
-  // a var belongs to the look when it is a palette var (tokens.css) or varies by world (a per-world rule sets it);
-  // chrome-scale constants that only :root sets (--oz-gap …) are the app's layout, not the skin's
-  const varying = new Set(ids.flatMap((w) => [...perWorld[w].keys()]));
-  const names = [...new Set([...tokenVars, ...[...base.keys()].filter((k) => varying.has(k)), ...varying])];
-  const themes = {};
-  for (const w of ids) {
-    const vars = {};
-    for (const k of names) {
-      const v = perWorld[w].has(k) ? perWorld[w].get(k) : base.get(k);
-      if (v === undefined) throw new Error(`world ${w}: no value for ${k}`);
-      vars[k] = v;
-    }
-    themes[w] = { name: w, vars };
-  }
-  // aether is the :root of tokens.css too: its own rule must say what :root says
-  for (const [k, v] of perWorld[defaultTheme]) if (base.has(k) && base.get(k) !== v) throw new Error(`${k}: :root and ${defaultTheme} differ`);
+  for (const [k, v] of perWorld[defaultTheme]) if (rootVars.has(k) && rootVars.get(k) !== v) throw new Error(`${k}: :root and ${defaultTheme} differ`);
 
-  // the words: the host's key list with today's word for each
-  const keys = JSON.parse(readFileSync(keysFile, 'utf8')).keys;
-  const words = {};
-  for (const [k, e] of Object.entries(keys)) {
-    if (typeof e.default !== 'string' || !e.default) throw new Error(`words key ${k}: no default`);
-    words[k] = e.default;
+  // light worlds: `.oz * { color-scheme: dark }` and `[data-theme='x'] .oz * { color-scheme: light }`
+  let baseScheme = null;
+  const scheme = {};
+  for (const { sel, body } of topRules(read('styles/globals.css'))) {
+    const cs = /color-scheme\s*:\s*(light|dark)\s*(;|$)/.exec(body);
+    if (!cs) continue;
+    if (sel === '.oz *') baseScheme = cs[1];
+    else {
+      const parts = sel.split(',').map((s) => s.trim());
+      if (parts.every((p) => /^\[data-theme=(["'])[a-z][a-z0-9-]*\1\] \.oz \*$/.test(p)))
+        for (const p of parts) scheme[/data-theme=["']([a-z][a-z0-9-]*)["']/.exec(p)[1]] = cs[1];
+    }
   }
+  if (!baseScheme) throw new Error('styles/globals.css: no `.oz * { color-scheme }`');
+
+  // tone: the arms of tone_of
+  const rs = read('root/src/switch.rs');
+  const fn = /pub fn tone_of\([^)]*\)[^{]*\{([\s\S]*?)\n\}/.exec(rs);
+  if (!fn) throw new Error('root/src/switch.rs: tone_of not found');
+  const tones = Object.fromEntries([...fn[1].matchAll(/"([a-z][a-z0-9-]*)"\s*=>\s*"([^"]*)"/g)].map((m) => [m[1], m[2]]));
+
+  const themes = {};
+  for (const w of worlds) {
+    const val = (k) => (perWorld[w.id].has(k) ? perWorld[w.id].get(k) : rootVars.get(k));
+    const tokens = {};
+    for (const c of COLOURS) {
+      const v = val('--oz-' + c);
+      if (v === undefined) throw new Error(`world ${w.id}: no --oz-${c}`);
+      tokens[c] = v;
+    }
+    const rule = val('--oz-rule');
+    const tick = val('--oz-tick');
+    if (!/^(solid|dotted|dashed|double)$/.test(rule ?? '')) throw new Error(`world ${w.id}: --oz-rule ${rule}`);
+    if (!/^[01]$/.test(tick ?? '')) throw new Error(`world ${w.id}: --oz-tick ${tick}`);
+    tokens.rule = rule;
+    tokens.tick = Number(tick);
+    if (!tones[w.id]) throw new Error(`world ${w.id}: no tone in switch.rs`);
+    themes[w.id] = { id: w.id, desc: w.desc, scheme: scheme[w.id] ?? baseScheme, tone: tones[w.id], tokens };
+  }
+  for (const k of Object.keys(tones)) if (!ids.includes(k)) throw new Error(`switch.rs tone_of has a world the app does not: ${k}`);
 
   const skin = JSON.parse(readFileSync(join(repo, 'src/skin.base.json'), 'utf8'));
-  skin.themes = Object.fromEntries(ids.map((w) => [w, `themes/${w}.json`]));
-  skin.defaultTheme = defaultTheme;
+  skin.themes = ids;
+  skin.default = defaultTheme;
 
   let commit = null;
   try {
@@ -154,12 +171,11 @@ export function extract(app, keysFile) {
   }
   const sha = (b) => createHash('sha256').update(b).digest('hex');
   const source = {
-    note: 'what themes/ and words.json were generated from (src/extract.mjs); the app paths are relative to an app checkout',
+    note: 'what pack/themes/ was imported from (src/extract.mjs); paths are relative to an app checkout',
     app_commit: commit,
     files: Object.fromEntries(sources.map((p) => [p, sha(readFileSync(join(app, p)))])),
-    words_keys: sha(readFileSync(keysFile)),
   };
-  return { skin, themes, words, source, ids };
+  return { skin, themes, source, ids };
 }
 
 const json = (o) => JSON.stringify(o, null, 2) + '\n';
@@ -167,19 +183,16 @@ const json = (o) => JSON.stringify(o, null, 2) + '\n';
 function main() {
   const args = process.argv.slice(2);
   const checkOnly = args.includes('--check');
-  const ki = args.indexOf('--keys');
-  const keysFile = resolve(ki >= 0 ? args[ki + 1] : join(repo, '../ygg-skin/kit/words-keys.json'));
-  const pos = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--keys');
+  const pos = args.filter((a) => !a.startsWith('--'));
   if (!pos[0]) {
-    console.error('usage: extract.mjs <path to an app checkout> [--keys <words-keys.json>] [--check]');
+    console.error('usage: extract.mjs <path to an app checkout> [--check]');
     process.exit(2);
   }
-  const r = extract(resolve(pos[0]), keysFile);
+  const r = extract(resolve(pos[0]));
   const files = new Map([
-    ['skin.json', json(r.skin)],
-    ['words.json', json(r.words)],
+    ['pack/skin.json', json(r.skin)],
     ['src/SOURCE.json', json(r.source)],
-    ...r.ids.map((w) => [`themes/${w}.json`, json(r.themes[w])]),
+    ...r.ids.map((w) => [`pack/themes/${w}.json`, json(r.themes[w])]),
   ]);
   let stale = 0;
   for (const [p, text] of files) {
@@ -194,13 +207,12 @@ function main() {
       console.log(`wrote ${p}`);
     }
   }
-  // a theme file of a world the app no longer has goes away
-  if (existsSync(join(repo, 'themes')))
-    for (const f of readdirSync(join(repo, 'themes')))
-      if (!files.has(`themes/${f}`)) {
+  if (existsSync(join(repo, 'pack/themes')))
+    for (const f of readdirSync(join(repo, 'pack/themes')))
+      if (!files.has(`pack/themes/${f}`)) {
         stale++;
-        if (checkOnly) console.log(`would remove: themes/${f}`);
-        else (unlinkSync(join(repo, 'themes', f)), console.log(`removed themes/${f}`));
+        if (checkOnly) console.log(`would remove: pack/themes/${f}`);
+        else (unlinkSync(join(repo, 'pack/themes', f)), console.log(`removed pack/themes/${f}`));
       }
   console.log(stale ? (checkOnly ? `${stale} file(s) out of date` : `${stale} file(s) written`) : 'up to date');
   process.exit(checkOnly && stale ? 1 : 0);

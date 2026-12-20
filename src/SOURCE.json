@@ -1,11 +1,12 @@
 {
-  "note": "what themes/ and words.json were generated from (src/extract.mjs); the app paths are relative to an app checkout",
+  "note": "what pack/themes/ was imported from (src/extract.mjs); paths are relative to an app checkout",
   "app_commit": "f9220c54d53aa1ce4433cec0e705f8a11d4b22ba",
   "files": {
-    "styles/tokens.css": "0e864c90cd4e60c850769ba1a89e09625e66587b3c2d13b1dadc4e59e7a9b4f8",
-    "styles/brand.css": "7183a9693824d2c389994c32284c66472ee5be6fef9dcdb7fe00f056c44f9a66",
-    "lib/world-seed.ts": "c7cb90935bb100acbb421e8243683b0bdc507f70c159521fd3ade0e2015b0fad",
-    "app/layout.tsx": "d69c7b8bffc7139cef4845198fd7586643a1ab32f2213c3e9c30df301e8f9c82"
-  },
-  "words_keys": "a63273f72ceb28b47016511b510b4db403c1a171f8938e98c7c05f95e326bcc0"
+    "branch/styles/tokens.css": "0e864c90cd4e60c850769ba1a89e09625e66587b3c2d13b1dadc4e59e7a9b4f8",
+    "branch/styles/brand.css": "7183a9693824d2c389994c32284c66472ee5be6fef9dcdb7fe00f056c44f9a66",
+    "branch/styles/globals.css": "3ae8593eda0604cc52abdcf77a5d9d08017fb630c5e028aaf56111f21ea870ea",
+    "branch/lib/world-seed.ts": "c7cb90935bb100acbb421e8243683b0bdc507f70c159521fd3ade0e2015b0fad",
+    "branch/app/layout.tsx": "d69c7b8bffc7139cef4845198fd7586643a1ab32f2213c3e9c30df301e8f9c82",
+    "root/src/switch.rs": "47a43ca1b0756f6eaaaf580083a0e6c908c99bc87cb9942946449df7b64529f0"
+  }
 }

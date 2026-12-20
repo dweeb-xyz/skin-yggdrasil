@@ -1,8 +1,8 @@
 {
   "interface": "1.0",
   "kit": "1.0.0",
-  "sha256": "69ccb2d65fceadf28e1bb96bc360df249e6e122c6682c74e68e07d278dd44193",
-  "at": "2026-12-20T19:59:13.494Z",
+  "sha256": "d666f566e2d168dc0668216bddbb910f2cddb9d086bacd570f05ad62c054e078",
+  "at": "2026-12-20T21:08:17.160Z",
   "pass": true,
   "checks": [
     {
@@ -21,14 +21,34 @@
       "detail": ">=1.0 <2 vs interface 1.0"
     },
     {
-      "name": "manifest.looks",
+      "name": "manifest.consistent",
       "pass": true,
       "detail": ""
     },
     {
+      "name": "pack.files",
+      "pass": true,
+      "detail": "10 files, id d666f566e2d1…"
+    },
+    {
+      "name": "pack.sha256",
+      "pass": true,
+      "detail": "PACK.sha256 matches the files"
+    },
+    {
+      "name": "budget.pack",
+      "pass": true,
+      "detail": "28627 bytes in 10 files (max 1000000)"
+    },
+    {
       "name": "files.exist",
       "pass": true,
-      "detail": "11 pack files"
+      "detail": "9 named files"
+    },
+    {
+      "name": "budget.stage",
+      "pass": true,
+      "detail": "0 bytes of stage files (budget 0, kind maximum 0)"
     },
     {
       "name": "preview.size",
@@ -43,47 +63,52 @@
     {
       "name": "themes[aether]",
       "pass": true,
-      "detail": ""
+      "detail": "dark, solid rules"
     },
     {
       "name": "themes[terminus]",
       "pass": true,
-      "detail": ""
+      "detail": "dark, solid rules"
     },
     {
       "name": "themes[drift]",
       "pass": true,
-      "detail": ""
+      "detail": "light, dotted rules"
     },
     {
       "name": "themes[divergence]",
       "pass": true,
-      "detail": ""
+      "detail": "dark, dashed rules"
     },
     {
       "name": "themes[transcendence]",
       "pass": true,
-      "detail": ""
+      "detail": "dark, double rules"
     },
     {
       "name": "themes[control]",
       "pass": true,
-      "detail": ""
+      "detail": "dark, solid rules"
     },
     {
       "name": "themes[utopia]",
       "pass": true,
-      "detail": ""
+      "detail": "light, solid rules"
     },
     {
       "name": "themes[stagnation]",
       "pass": true,
+      "detail": "dark, solid rules"
+    },
+    {
+      "name": "themes.unlisted",
+      "pass": true,
       "detail": ""
     },
     {
-      "name": "words",
+      "name": "run.stage",
       "pass": true,
-      "detail": ""
+      "detail": "no stage (kind plain): nothing to run — static checks and themes only"
     }
   ]
 }

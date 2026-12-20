@@ -1,56 +1,54 @@
 # RECIPE — yggdrasil, today's look as a skin (for an agent)
 
-This repo is the **built-in skin** of the `ygg-skin/1` contract (`spec/ygg-skin-1.md` in the ygg-skin repo): what the
-app looks like when no other skin is worn. It has **no stage** (`slots: {}`): its presence is the app's own UI. What
-it carries are the app's **eight worlds** as themes, and the app's own words. Nothing in the pack is hand-written
-except `skin.json`'s fixed fields (`src/skin.base.json`) and the preview.
+This repo is the **built-in skin** of the `ygg-skin/1` contract (`contract/` in the ygg-skin repo): what the app looks
+like when no other skin is worn. Kind **plain**: no stage (`slots: []`), so the app's own UI is the presence. What the
+pack carries is the app's **eight worlds**, one theme file each. It is data only: no code, no CSS, no script.
+The app maps `tokens` → `--oz-*` itself; the shape of every control (`brand.css`), the font and the icons stay in the app.
 
-## Pack and not-pack
-Pack (what the host installs and the pack hash covers): `skin.json`, `themes/<world>.json` ×8, `words.json`,
-`preview.webp`. Not pack: `src/`, `tests/`, `tools/`, `RECIPE.md`, `conformance.json`.
-
-## The files
+## Layout (ADDENDUM 7)
 ```
-src/skin.base.json   the fixed fields of skin.json (id, name, version, kind, slots {}, looks [], channels [], poses [])
-src/extract.mjs      app checkout → themes/*.json, words.json, skin.json (+ themes, defaultTheme), src/SOURCE.json
-src/SOURCE.json      the app commit and the sha256 of every source file the extract read
-themes/<world>.json  { "name": "<world>", "vars": { "--oz-*": "<value exactly as the app's CSS has it>" } }
-words.json           every key of the host's kit/words-keys.json, with today's word
+pack/                 exactly what ships; nothing outside it reaches the app
+  skin.json           id yggdrasil, kind plain, slots [], themes [8 ids], default aether
+  themes/<id>.json    { id, desc, scheme: light|dark, tone, tokens: { bg surface surface-hover border text dim
+                        success active danger info rule tick } }
+  preview.webp        3:2, ≤ 200 KB
+PACK.sha256           sha256sum lines `<hex>  <path under pack/>`, bytewise sorted, LF. sha256 of THIS FILE = the pack id
+RECIPE.md  conformance.json   (kit result; not in the pack)
+src/skin.base.json    the fixed fields of pack/skin.json
+src/extract.mjs       app checkout → pack/themes, pack/skin.json, src/SOURCE.json
+src/SOURCE.json       the app commit + sha256 of every app file the import read
 tests/values.test.mjs
-tools/preview.cjs, tools/to_webp.py, tools/main-aether.png   preview.webp (3:2)
+tools/preview.cjs, tools/to_webp.py, tools/main-aether.png   the preview
 ```
-A theme = the ten palette vars of the world (`--oz-bg surface surface-hover border text dim success active danger info`,
-styles/tokens.css) + the two ornament vars (`--oz-rule`: solid/dotted/dashed/double, `--oz-tick`: 0/1, styles/brand.css).
-Chrome-scale constants that only `:root` sets (`--oz-gap`, `--oz-line` …) are the app's layout, not part of a world.
-Drift and utopia are the light worlds; there are no dark/light pairs — each world is one mode.
-`defaultTheme` = the `defaultTheme` of the app's ThemeProvider (`app/layout.tsx`): `aether`.
+Where each field comes from in today's app (one world was written in up to 7 places; this is the one file now):
+`tokens.bg…info` ← `styles/tokens.css` · `rule`, `tick` ← `styles/brand.css` · `scheme` ← `styles/globals.css`
+(`[data-theme=drift|utopia] .oz * { color-scheme: light }`, else dark) · `id`, `desc` ← `lib/world-seed.ts WORLDS` ·
+`tone` ← `root/src/switch.rs tone_of` · `default` ← `app/layout.tsx defaultTheme` (aether). A theme's `tick` is 0/1 and
+`rule` one of solid/dotted/dashed/double. Chrome-scale constants (`--oz-gap`, `--oz-line` …) are the app's, not a world's.
+The old `words.json` is gone: words wait for v1.1 (one words file in the app), and are optional until then.
 
-## When the app's worlds change
-```
-node src/extract.mjs <app checkout>            # rewrites themes/, words.json, skin.json, src/SOURCE.json
-node src/extract.mjs <app checkout> --check    # exit 1 and a list if anything would change
-YGG_APP=<app checkout> YGG_SKIN_PLAYWRIGHT=<playwright dir> node --test tests/
-node <ygg-skin>/kit/check .                    # writes conformance.json
-```
-extract refuses an app whose `app/layout.tsx` themes ≠ `lib/world-seed.ts` WORLDS, or a var set twice with different
-values. A world added in the app = a new `themes/<id>.json` and a line in `skin.json` `themes` (extract does both);
-bump `version` in `src/skin.base.json`, rebuild the preview, commit, and add the new commit + pack hash to the
-registry (and to the app's `branch/skins-builtin.json`).
-The values test asks **Chromium** what `getComputedStyle` says for every var on `<html data-theme=world>` with the
-app's own tokens.css + brand.css loaded — a second reading of the same CSS, not the extractor's parser.
+## Change a world, add a world
+1. Edit `pack/themes/<id>.json` (a new world also: its id in `pack/skin.json` `themes`, and in `src/skin.base.json`
+   nothing — `extract` writes the list from the app; by hand, keep the order the app lists them).
+2. Bump `version` in `src/skin.base.json` and `pack/skin.json`, rebuild the preview if the look changed
+   (`node tools/preview.cjs out.png && python3 tools/to_webp.py out.png pack/preview.webp`).
+3. `<ygg-skin>/kit/ygg-skin pack .` (writes PACK.sha256), `kit/ygg-skin check .` (writes conformance.json),
+   `node --test tests/`, secret scan, commit, tag `v<version>`.
+4. A reviewed line in `ygg-skin/registry.json`, then the app re-pins it (`scripts/skin-pin.sh <ygg-skin commit> <this
+   commit>`) — that is the ONLY writer of the app's copy, its `tokens.css`, world lists and the brain's list.
+   A new world needs an app release.
+
+`src/extract.mjs` is the one-way import that made these files from the app as it was on 12-20 (`--check` says whether the
+app still says the same). After the first pin the pack is the source and the app's files are generated from it.
+
+## Tests (`YGG_APP=<app checkout root> YGG_SKIN_PLAYWRIGHT=<playwright dir> node --test tests/`)
+Pack shape · PACK.sha256 (every line true, sorted, LF) · extract `--check` · desc/tone/scheme equal the app's by a second
+parser · every token equals what **Chromium** computes (`getComputedStyle`, `--oz-<token>` on `<html data-theme=w>`) from
+the app's own tokens.css + brand.css, and no var the CSS sets is missing. Without `YGG_APP` the app comparisons skip.
 
 ## Voice
-None. The app's default voice (`af_heart`) is the speech server's own default (env `TTS_VOICE_EN`), not a choice of the
-look; a skin voice would pin it over a root's own. A skin with no `voice` leaves the host's voice as it is.
+None. The default voice (`af_heart`) is the speech server's own default (`TTS_VOICE_EN`), not the look's.
 
 ## Preview
-`tools/main-aether.png` is a 360×640 (×2) render of MAIN on a twin rig with a scratch brain (a mock model; no real
-names, no host). `node tools/preview.cjs out.png && python3 tools/to_webp.py out.png preview.webp` composes it with
-the eight worlds drawn from the themes (900×600, 3:2 as the kit requires).
-
-## conformance.json
-Written by `kit/check`. The kit of ygg-skin 38d2f6d did not accept a stage-less skin (schema wants `slots.presence`, a
-look, a pose; themes must be looks; theme files flat). This one was written by a scratch copy of that kit with exactly
-those rules relaxed (`slots` may be `{}`, `looks`/`poses` may be empty, `defaultTheme`, themes are `{name, vars}`, no
-run checks without a stage). Re-run it with the real kit once ygg-skin carries stage-less support; the pack hash does
-not change (conformance.json is not in the pack).
+`tools/main-aether.png` = MAIN on a twin rig (scratch brain, mock model, root named "home"; no real names). `tools/preview.cjs`
+composes it with the eight worlds drawn from the themes (900×600, 3:2).

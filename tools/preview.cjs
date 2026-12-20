@@ -1,18 +1,18 @@
 // node tools/preview.cjs <out.png>      env PW = the playwright package dir
 // preview.webp (3:2): today's MAIN page (tools/main-aether.png, a 360×640 twin render) beside the eight worlds,
-// drawn from themes/*.json. Then: python3 tools/to_webp.py <out.png> preview.webp
+// drawn from pack/themes/*.json. Then: python3 tools/to_webp.py <out.png> preview.webp
 const fs = require('fs');
 const path = require('path');
 const { chromium } = require(process.env.PW || 'playwright');
 const root = path.resolve(__dirname, '..');
-const skin = JSON.parse(fs.readFileSync(path.join(root, 'skin.json'), 'utf8'));
+const skin = JSON.parse(fs.readFileSync(path.join(root, 'pack/skin.json'), 'utf8'));
 const shot = fs.readFileSync(path.join(__dirname, 'main-aether.png')).toString('base64');
-const cards = Object.keys(skin.themes)
+const cards = skin.themes
   .map((w) => {
-    const v = JSON.parse(fs.readFileSync(path.join(root, skin.themes[w]), 'utf8')).vars;
-    const dots = ['success', 'active', 'danger', 'info'].map((k) => `<i style="background:${v['--oz-' + k]}"></i>`).join('');
-    return `<div class="c" style="background:${v['--oz-bg']};color:${v['--oz-text']};border-color:${v['--oz-border']}">
-      <div class="s" style="background:${v['--oz-surface']};border:1px ${v['--oz-rule'] || 'solid'} ${v['--oz-border']}"><b>${w}</b><span style="color:${v['--oz-dim']}">${v['--oz-rule']}${v['--oz-tick'] === '1' ? ' · ticks' : ''}</span></div>
+    const v = JSON.parse(fs.readFileSync(path.join(root, 'pack/themes', w + '.json'), 'utf8')).tokens;
+    const dots = ['success', 'active', 'danger', 'info'].map((k) => `<i style="background:${v[k]}"></i>`).join('');
+    return `<div class="c" style="background:${v.bg};color:${v.text};border-color:${v.border}">
+      <div class="s" style="background:${v.surface};border:1px ${v.rule || 'solid'} ${v.border}"><b>${w}</b><span style="color:${v.dim}">${v.rule}${v.tick === 1 ? ' · ticks' : ''}</span></div>
       <div class="d">${dots}</div></div>`;
   })
   .join('');
