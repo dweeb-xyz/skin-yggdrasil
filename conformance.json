@@ -2,7 +2,7 @@
   "interface": "1.0",
   "kit": "1.0.0",
   "sha256": "d666f566e2d168dc0668216bddbb910f2cddb9d086bacd570f05ad62c054e078",
-  "at": "2026-12-20T21:08:17.160Z",
+  "at": "2026-12-20T21:09:17.581Z",
   "pass": true,
   "checks": [
     {
@@ -104,6 +104,16 @@
       "name": "themes.unlisted",
       "pass": true,
       "detail": ""
+    },
+    {
+      "name": "release.committed",
+      "pass": true,
+      "detail": "pack/ and PACK.sha256 are committed"
+    },
+    {
+      "name": "release.private",
+      "pass": true,
+      "detail": "no home paths, tailnet hosts or keys in pack/"
     },
     {
       "name": "run.stage",
